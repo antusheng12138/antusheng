@@ -89,7 +89,7 @@ class _SourceManagePageState extends State<SourceManagePage> {
                         itemBuilder: (context, i) {
                           final site = all[i];
                           final enabled = SourceRepo.I.isEnabled(site);
-                          final isRemote = site.origin.startsWith('remote:');
+                          final isRemote = SourceRepo.I.isRemote(site);
                           return SwitchListTile(
                             value: enabled,
                             activeColor: AppTheme.gold,
@@ -146,11 +146,14 @@ class _SourceManagePageState extends State<SourceManagePage> {
             TextField(
               controller: controller,
               autofocus: true,
-              decoration: const InputDecoration(hintText: 'https://example.com/tvbox.json'),
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(hintText: 'https://raw.githubusercontent.com/.../zytvbox.json'),
             ),
             const SizedBox(height: 10),
             const Text(
-              '支持 TVBox / LibreTV 配置或本 App 的源清单，只会导入 type=1 的苹果CMS采集源。',
+              '支持 TVBox / LibreTV / 追影 配置，或直接贴 GitHub 文件页链接（会自动转 Raw）。'
+              '需要每项带 api 或 url 字段，会导入其中的苹果CMS采集源。',
               style: TextStyle(fontSize: 11, color: AppTheme.textDim, height: 1.5),
             ),
           ],
@@ -166,15 +169,21 @@ class _SourceManagePageState extends State<SourceManagePage> {
       ),
     );
     if (url == null || url.isEmpty || !mounted) return;
+    FocusScope.of(context).unfocus();
 
     setState(() => _busy = true);
     try {
       final n = await SourceRepo.I.addRemoteConfig(url);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导入成功，新增 $n 个源')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(n > 0 ? '导入成功，新增 $n 个源' : '这些源都已经在列表里了，没有新增')),
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导入失败：${e.toString().replaceFirst('Exception: ', '')}')));
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('导入失败：$msg'), duration: const Duration(seconds: 5)),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
