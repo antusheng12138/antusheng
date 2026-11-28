@@ -70,7 +70,7 @@ def patch_gradle(path):
         text = text.replace("defaultConfig {", "defaultConfig {\n" + ndk_block, 1)
 
     # 固定签名：signing/antusheng.p12，保证各版本能覆盖安装
-    if "signingConfigs" not in text and kts:
+    if "signingConfigs {" not in text and kts:
         sign_block = '''
     signingConfigs {
         create("release") {
@@ -91,7 +91,7 @@ def patch_gradle(path):
             text = text.replace("release {", 'release {\n            signingConfig = signingConfigs.getByName("release")', 1)
     else:
         text = text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
-        if "signingConfigs" not in text:
+        if "signingConfigs {" not in text:
             text = text.replace("android {", 'android {\n    signingConfigs {\n        release {\n            storeFile file("../../signing/antusheng.p12")\n            storeType "PKCS12"\n            storePassword "antusheng2026"\n            keyAlias "antusheng"\n            keyPassword "antusheng2026"\n        }\n    }', 1)
 
     write(path, text)
