@@ -1,0 +1,620 @@
+{
+ "spider": "",
+ "sites": [
+  {
+   "key": "jgcj_01_caiji-maotaizy-cc",
+   "name": "茅台资源站采集接口",
+   "type": 1,
+   "api": "https://caiji.maotaizy.cc/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_02_cj-rycjapi-com",
+   "name": "如意资源网采集接口",
+   "type": 1,
+   "api": "https://cj.rycjapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_03_xyezy-com",
+   "name": "星夜资源站采集接口",
+   "type": 1,
+   "api": "https://xyezy.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_04_f-1-cc",
+   "name": "看看资源采集接口",
+   "type": 1,
+   "api": "https://f-1.cc/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_05_caiji-mgzyapi-com",
+   "name": "新芒果资源站采集接口",
+   "type": 1,
+   "api": "https://caiji.mgzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_06_www-heiliaozyapi-com",
+   "name": "黑料资源网采集接口大全",
+   "type": 1,
+   "api": "https://www.heiliaozyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_07_www-hongniuzy2-com",
+   "name": "红牛资源采集地址",
+   "type": 1,
+   "api": "https://www.hongniuzy2.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_08_api-guangsuapi-com",
+   "name": "光速资源站采集接口地址",
+   "type": 1,
+   "api": "https://api.guangsuapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_09_subocj-com",
+   "name": "速播资源采集规则地址",
+   "type": 1,
+   "api": "https://subocj.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_10_hhzyapi-com",
+   "name": "豪华资源网采集接口地址",
+   "type": 1,
+   "api": "https://hhzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_11_www-huyaapi-com",
+   "name": "虎牙资源采集网采集接口",
+   "type": 1,
+   "api": "https://www.huyaapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_12_www-iqiyizyapi-com",
+   "name": "爱奇艺资源站采集接口",
+   "type": 1,
+   "api": "https://www.iqiyizyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_13_caiji-dbzy5-com",
+   "name": "豆瓣资源采集站采集接口大全",
+   "type": 1,
+   "api": "https://caiji.dbzy5.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_14_naixxzy-com",
+   "name": "奶香香资源站采集接口",
+   "type": 1,
+   "api": "https://Naixxzy.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_15_www-mdzyapi-com",
+   "name": "魔都动漫资源采集网采集接口",
+   "type": 1,
+   "api": "https://www.mdzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_16_aosikazy-com",
+   "name": "奥斯卡资源API采集接口大全",
+   "type": 1,
+   "api": "https://aosikazy.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_17_apiyutu-com",
+   "name": "玉兔资源采集接口",
+   "type": 1,
+   "api": "https://apiyutu.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_18_ikunzyapi-com",
+   "name": "ikun资源网采集接口",
+   "type": 1,
+   "api": "https://ikunzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_19_api-okzyw-net",
+   "name": "OK资源采集网采集接口",
+   "type": 1,
+   "api": "http://api.okzyw.net/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_20_api-ukuapi88-com",
+   "name": "U酷资源网采集地址",
+   "type": 1,
+   "api": "https://api.ukuapi88.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_21_cj-lziapi-com",
+   "name": "量子资源网资源采集接口",
+   "type": 1,
+   "api": "https://cj.lziapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_22_api-zuidapi-com",
+   "name": "最大资源网采集接口",
+   "type": 1,
+   "api": "https://api.zuidapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_23_tyyszyapi-com",
+   "name": "天涯影视资源网采集接口",
+   "type": 1,
+   "api": "https://tyyszyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_24_caiji-dyttzyapi-com",
+   "name": "电影天堂采集综合资源接口",
+   "type": 1,
+   "api": "http://caiji.dyttzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_25_api-apibdzy-com",
+   "name": "百度资源采集接口",
+   "type": 1,
+   "api": "https://api.apibdzy.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_26_cj-yayazy-net",
+   "name": "鸭鸭丫丫资源网采集接口",
+   "type": 1,
+   "api": "https://cj.yayazy.net/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_27_api-niuniuzy-me",
+   "name": "牛牛资源网采集接口",
+   "type": 1,
+   "api": "https://api.niuniuzy.me/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_28_360zyzz-com",
+   "name": "360资源站采集接口",
+   "type": 1,
+   "api": "https://360zyzz.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_29_jszyapi-com",
+   "name": "极速资源网采集接口",
+   "type": 1,
+   "api": "https://jszyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_30_bfzyapi-com",
+   "name": "暴风资源网采集接口",
+   "type": 1,
+   "api": "https://bfzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_31_dadiapi-com",
+   "name": "大地资源采集接口",
+   "type": 1,
+   "api": "https://dadiapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_32_api-ffzyapi-com",
+   "name": "非凡资源网采集接口",
+   "type": 1,
+   "api": "http://api.ffzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_33_www-qilinzyz-com",
+   "name": "麒麟资源站全站采集接口",
+   "type": 1,
+   "api": "http://www.qilinzyz.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_34_api-wujinapi-me",
+   "name": "无尽资源网采集接口",
+   "type": 1,
+   "api": "https://api.wujinapi.me/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_35_99reapi-com",
+   "name": "久久热资源网采集接口",
+   "type": 1,
+   "api": "https://99reapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_36_jipinzyapi-com",
+   "name": "极品资源网采集接口",
+   "type": 1,
+   "api": "https://jipinzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_37_caiji-jjzyapi-com",
+   "name": "吉吉资源",
+   "type": 1,
+   "api": "http://caiji.jjzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_38_m3u8-apiyhzy-com",
+   "name": "樱花资源",
+   "type": 1,
+   "api": "https://m3u8.apiyhzy.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_39_api-juliang-live",
+   "name": "巨量资源",
+   "type": 1,
+   "api": "https://api.juliang.live/api/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_40_api-changzhang-tv",
+   "name": "厂长资源",
+   "type": 1,
+   "api": "https://api.changzhang.tv/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_41_caiji-xgzyapi-com",
+   "name": "西瓜资源",
+   "type": 1,
+   "api": "https://caiji.xgzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_42_api-wsyzy-net",
+   "name": "无水印资源",
+   "type": 1,
+   "api": "https://api.wsyzy.net/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_43_api-maoyanapi-top",
+   "name": "猫眼资源",
+   "type": 1,
+   "api": "https://api.maoyanapi.top/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_44_suoniapi-com",
+   "name": "索尼资源",
+   "type": 1,
+   "api": "https://suoniapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_45_mujiziyuan00-com",
+   "name": "母鸡资源",
+   "type": 1,
+   "api": "https://mujiziyuan00.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_46_api-xinlangapi-com",
+   "name": "新浪资源",
+   "type": 1,
+   "api": "https://api.xinlangapi.com/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_47_jyzyapi-com",
+   "name": "金鹰资源",
+   "type": 1,
+   "api": "https://jyzyapi.com/api/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_48_jipinvip1-com",
+   "name": "极品资源",
+   "type": 1,
+   "api": "https://jipinvip1.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_49_jp98-vip",
+   "name": "精品98",
+   "type": 1,
+   "api": "https://jp98.vip/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_50_yuanlib-com",
+   "name": "免费资源站",
+   "type": 1,
+   "api": "https://yuanlib.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_51_api-heiapi-cc",
+   "name": "嘿嘿资源",
+   "type": 1,
+   "api": "https://api.heiapi.cc/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_52_api-huosuapi-cc",
+   "name": "火速资源",
+   "type": 1,
+   "api": "https://api.huosuapi.cc/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_53_www-hlzyapi-vip",
+   "name": "红楼资源",
+   "type": 1,
+   "api": "https://www.hlzyapi.vip/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_54_heiliaozyapi-com",
+   "name": "黑料资源",
+   "type": 1,
+   "api": "https://heiliaozyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_55_hsckzy888-com",
+   "name": "黄色仓库",
+   "type": 1,
+   "api": "https://hsckzy888.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_56_caiji-kuaichezy-org",
+   "name": "快车资源",
+   "type": 1,
+   "api": "https://caiji.kuaichezy.org/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_57_api-xjzyapi-com",
+   "name": "小鸡资源",
+   "type": 1,
+   "api": "https://api.xjzyapi.com/api/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_58_ckzy-me",
+   "name": "CK伦理资源",
+   "type": 1,
+   "api": "https://ckzy.me/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_59_thzy1-me",
+   "name": "桃花资源",
+   "type": 1,
+   "api": "https://thzy1.me/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_60_apidanaizi-com",
+   "name": "大奶子资源",
+   "type": 1,
+   "api": "https://apidanaizi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_61_xingba111-com",
+   "name": "杏吧资源",
+   "type": 1,
+   "api": "https://xingba111.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_62_aosikazy1-com",
+   "name": "奥斯卡资源",
+   "type": 1,
+   "api": "https://aosikazy1.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_63_jkunzyapi-com",
+   "name": "jkun资源",
+   "type": 1,
+   "api": "https://jkunzyapi.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_64_api-souavzyw-net",
+   "name": "搜av资源",
+   "type": 1,
+   "api": "https://api.souavzyw.net/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_65_api-douapi-cc",
+   "name": "豆豆资源",
+   "type": 1,
+   "api": "https://api.douapi.cc/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_66_lbapi9-com",
+   "name": "乐播资源",
+   "type": 1,
+   "api": "https://lbapi9.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_67_apilsbzy1-com",
+   "name": "老色P资源",
+   "type": 1,
+   "api": "https://apilsbzy1.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  },
+  {
+   "key": "jgcj_68_fhapi9-com",
+   "name": "番号资源",
+   "type": 1,
+   "api": "http://fhapi9.com/api.php/provide/vod/",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1
+  }
+ ],
+ "parses": [],
+ "lives": [],
+ "flags": []
+}
