@@ -69,14 +69,30 @@ def patch_gradle(path):
         )
         text = text.replace("defaultConfig {", "defaultConfig {\n" + ndk_block, 1)
 
-    # release 用 debug 签名（侧载可用；上架请自行换 keystore）
-    if "signingConfig = signingConfigs.getByName(\"debug\")" not in text and kts:
-        text = re.sub(
-            r"release\s*\{",
-            'release {\n            signingConfig = signingConfigs.getByName("debug")',
-            text,
-            count=1,
-        )
+    # 固定签名：signing/antusheng.p12，保证各版本能覆盖安装
+    if "signingConfigs" not in text and kts:
+        sign_block = '''
+    signingConfigs {
+        create("release") {
+            storeFile = file("../../signing/antusheng.p12")
+            storeType = "PKCS12"
+            storePassword = "antusheng2026"
+            keyAlias = "antusheng"
+            keyPassword = "antusheng2026"
+        }
+    }
+'''
+        text = text.replace("android {", "android {" + sign_block, 1)
+
+    if kts:
+        text = text.replace('signingConfig = signingConfigs.getByName("debug")',
+                            'signingConfig = signingConfigs.getByName("release")')
+        if 'signingConfig = signingConfigs.getByName("release")' not in text:
+            text = text.replace("release {", 'release {\n            signingConfig = signingConfigs.getByName("release")', 1)
+    else:
+        text = text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+        if "signingConfigs" not in text:
+            text = text.replace("android {", 'android {\n    signingConfigs {\n        release {\n            storeFile file("../../signing/antusheng.p12")\n            storeType "PKCS12"\n            storePassword "antusheng2026"\n            keyAlias "antusheng"\n            keyPassword "antusheng2026"\n        }\n    }', 1)
 
     write(path, text)
     print("patched", path)
