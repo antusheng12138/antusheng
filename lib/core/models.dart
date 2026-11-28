@@ -81,11 +81,15 @@ class Site {
       );
 }
 
-/// 站内分类。
+/// 站内分类（pid=0 为一级分类）。
 class VodClass {
   final String id;
   final String name;
-  const VodClass({required this.id, required this.name});
+  final int pid;
+
+  const VodClass({required this.id, required this.name, this.pid = 0});
+
+  bool get isTop => pid == 0;
 }
 
 /// 影片条目（列表/搜索结果）。

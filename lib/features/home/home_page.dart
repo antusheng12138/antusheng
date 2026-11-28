@@ -7,6 +7,7 @@ import '../../core/sources.dart';
 import '../../theme.dart';
 import '../../widgets/poster_card.dart';
 import '../../widgets/state_views.dart';
+import '../category/category_page.dart';
 import '../detail/detail_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -22,7 +23,6 @@ class _HomePageState extends State<HomePage> {
   Site? _site;
   List<VideoItem> _items = [];
   List<VodClass> _classes = [];
-  String? _tid;
   int _page = 1;
   int _pageCount = 1;
   bool _loading = true;
@@ -89,7 +89,6 @@ class _HomePageState extends State<HomePage> {
         _page = 1;
         _pageCount = 1;
         _classes = [];
-        _tid = null;
       });
     } else {
       if (_loadingMore || _page >= _pageCount) return;
@@ -97,7 +96,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     try {
-      final page = await CmsClient(site).list(page: reset ? 1 : _page + 1, tid: _tid);
+      final page = await CmsClient(site).list(page: reset ? 1 : _page + 1);
       if (!mounted) return;
       HealthStore.I.markOk(site.key, 0);
       setState(() {
@@ -144,7 +143,6 @@ class _HomePageState extends State<HomePage> {
     if (picked != null && mounted) {
       setState(() {
         _site = picked;
-        _tid = null;
       });
       await _load(reset: true);
     }
@@ -246,31 +244,29 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _classBar() {
+    final tops = _classes.where((c) => c.isTop).toList();
+    final list = (tops.isEmpty ? _classes : tops).take(14).toList();
     return SizedBox(
       height: 46,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          _classChip(null, '全部'),
-          ..._classes.take(14).map((c) => _classChip(c.id, c.name)),
-        ],
+        children: list.map((c) => _classChip(c)).toList(),
       ),
     );
   }
 
-  Widget _classChip(String? id, String name) {
-    final selected = _tid == id;
+  Widget _classChip(VodClass c) {
     return Padding(
       padding: const EdgeInsets.only(right: 8, top: 6, bottom: 6),
-      child: ChoiceChip(
-        label: Text(name),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) {
-          if (_tid == id) return;
-          setState(() => _tid = id);
-          _load(reset: true);
+      child: ActionChip(
+        label: Text(c.name),
+        onPressed: () {
+          final site = _site;
+          if (site == null) return;
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => CategoryPage(site: site, category: c)),
+          );
         },
       ),
     );

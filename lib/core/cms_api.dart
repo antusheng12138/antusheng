@@ -105,6 +105,7 @@ class CmsClient {
             .map((e) => VodClass(
                   id: '${e['type_id'] ?? e['id'] ?? ''}',
                   name: '${e['type_name'] ?? e['name'] ?? ''}',
+                  pid: _int(e['type_pid'], 0),
                 ))
             .where((e) => e.name.isNotEmpty)
             .toList()
