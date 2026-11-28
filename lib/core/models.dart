@@ -12,7 +12,8 @@ bool isDirectPlayUrl(String url) {
 }
 
 /// 数据模型：站点、影片、剧集、播放线路。
-library;
+///
+/// 顶层还提供 [isDirectPlayUrl]，判断地址能不能交给 mpv。
 
 /// 采集站（苹果CMS V10 接口）。
 class Site {
