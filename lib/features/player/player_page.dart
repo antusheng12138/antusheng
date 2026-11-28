@@ -148,7 +148,6 @@ class _PlayerPageState extends State<PlayerPage> {
           httpHeaders: {
             'User-Agent': kAndroidUA,
             'Accept': '*/*',
-            if (referer.isNotEmpty) 'Referer': referer,
           },
         ),
         play: autoPlay,
