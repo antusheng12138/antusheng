@@ -1,4 +1,4 @@
-/// 本地存储：历史、收藏、设置。
+/// 本地存储：历史、收藏、设置、搜索历史。
 library;
 
 import 'dart:convert';
@@ -20,6 +20,8 @@ class HistoryEntry {
   final int positionMs;
   final int durationMs;
   final int updatedAt;
+  final String videoKey;
+  final String year;
 
   const HistoryEntry({
     required this.siteKey,
@@ -33,6 +35,8 @@ class HistoryEntry {
     required this.positionMs,
     required this.durationMs,
     required this.updatedAt,
+    this.videoKey = '',
+    this.year = '',
   });
 
   double get progress =>
@@ -52,6 +56,8 @@ class HistoryEntry {
         'positionMs': positionMs,
         'durationMs': durationMs,
         'updatedAt': updatedAt,
+        'videoKey': videoKey,
+        'year': year,
       };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> j) => HistoryEntry(
@@ -66,6 +72,8 @@ class HistoryEntry {
         positionMs: (j['positionMs'] as num?)?.toInt() ?? 0,
         durationMs: (j['durationMs'] as num?)?.toInt() ?? 0,
         updatedAt: (j['updatedAt'] as num?)?.toInt() ?? 0,
+        videoKey: '${j['videoKey'] ?? ''}',
+        year: '${j['year'] ?? ''}',
       );
 }
 
@@ -75,6 +83,7 @@ class Store extends ChangeNotifier {
 
   static const _kHistory = 'app.history';
   static const _kFavorites = 'app.favorites';
+  static const _kSearchHistory = 'app.search_history';
   static const _kAutoNext = 'set.auto_next';
   static const _kRemember = 'set.remember';
   static const _kSpeed = 'set.speed';
@@ -82,6 +91,7 @@ class Store extends ChangeNotifier {
 
   final List<HistoryEntry> _history = [];
   final List<VideoItem> _favorites = [];
+  final List<String> _searchHistory = [];
 
   bool autoNext = true;
   bool rememberPosition = true;
@@ -90,6 +100,7 @@ class Store extends ChangeNotifier {
 
   List<HistoryEntry> get history => List.unmodifiable(_history);
   List<VideoItem> get favorites => List.unmodifiable(_favorites);
+  List<String> get searchHistory => List.unmodifiable(_searchHistory);
 
   SharedPreferences? _prefs;
 
@@ -105,6 +116,9 @@ class Store extends ChangeNotifier {
 
     _loadJsonList(prefs.getString(_kHistory), (m) => _history.add(HistoryEntry.fromJson(m)));
     _loadJsonList(prefs.getString(_kFavorites), (m) => _favorites.add(VideoItem.fromJson(m)));
+    _searchHistory
+      ..clear()
+      ..addAll(prefs.getStringList(_kSearchHistory) ?? const []);
     notifyListeners();
   }
 
@@ -133,7 +147,9 @@ class Store extends ChangeNotifier {
   // ---------------- 历史 ----------------
 
   Future<void> upsertHistory(HistoryEntry e) async {
-    _history.removeWhere((h) => h.siteKey == e.siteKey && h.videoId == e.videoId);
+    _history.removeWhere((h) =>
+        (e.videoKey.isNotEmpty && h.videoKey == e.videoKey) ||
+        (h.siteKey == e.siteKey && h.videoId == e.videoId));
     _history.insert(0, e);
     if (_history.length > 100) _history.removeRange(100, _history.length);
     await _save();
@@ -142,6 +158,15 @@ class Store extends ChangeNotifier {
   HistoryEntry? historyOf(String siteKey, String videoId) {
     for (final h in _history) {
       if (h.siteKey == siteKey && h.videoId == videoId) return h;
+    }
+    return null;
+  }
+
+  /// 按聚合 key 取进度（换源不丢）。
+  HistoryEntry? historyOfVideo(String videoKey) {
+    if (videoKey.isEmpty) return null;
+    for (final h in _history) {
+      if (h.videoKey == videoKey) return h;
     }
     return null;
   }
@@ -168,6 +193,32 @@ class Store extends ChangeNotifier {
       _favorites.insert(0, item);
     }
     await _save();
+  }
+
+  // ---------------- 搜索历史 ----------------
+
+  Future<void> addSearchHistory(String keyword) async {
+    final k = keyword.trim();
+    if (k.isEmpty) return;
+    _searchHistory.remove(k);
+    _searchHistory.insert(0, k);
+    if (_searchHistory.length > 10) {
+      _searchHistory.removeRange(10, _searchHistory.length);
+    }
+    notifyListeners();
+    await _prefs?.setStringList(_kSearchHistory, _searchHistory);
+  }
+
+  Future<void> removeSearchHistory(String keyword) async {
+    _searchHistory.remove(keyword);
+    notifyListeners();
+    await _prefs?.setStringList(_kSearchHistory, _searchHistory);
+  }
+
+  Future<void> clearSearchHistory() async {
+    _searchHistory.clear();
+    notifyListeners();
+    await _prefs?.setStringList(_kSearchHistory, _searchHistory);
   }
 
   // ---------------- 设置 ----------------

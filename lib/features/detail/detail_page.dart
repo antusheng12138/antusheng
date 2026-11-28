@@ -9,15 +9,21 @@ import '../../theme.dart';
 import '../../widgets/state_views.dart';
 import '../player/player_page.dart';
 
+/// 聚合详情页：把同一部片在多个源里的线路合并成一份。
 class DetailPage extends StatefulWidget {
   final VideoItem item;
-  const DetailPage({super.key, required this.item});
+  final List<VideoItem> sources;
+
+  const DetailPage({super.key, required this.item, this.sources = const []});
 
   @override
   State<DetailPage> createState() => _DetailPageState();
 }
 
 class _DetailPageState extends State<DetailPage> {
+  late final List<VideoItem> _sources =
+      widget.sources.isEmpty ? [widget.item] : widget.sources;
+
   late VideoItem _item = widget.item;
   List<PlayLine> _lines = [];
   String _content = '';
@@ -25,76 +31,108 @@ class _DetailPageState extends State<DetailPage> {
   bool _loading = true;
   String? _error;
   bool _descExpanded = false;
+  HistoryEntry? _history;
+
+  String get _videoKey => widget.item.videoKey;
 
   @override
   void initState() {
     super.initState();
-    // 列表接口已经带了播放地址的话，先渲染剧集，详情请求回来再覆盖。
-    final fallback = CmsClient.parsePlayUrl(widget.item.playUrl, playFrom: widget.item.playFrom);
-    if (fallback.isNotEmpty) {
-      _lines = fallback;
+    _history = Store.I.historyOfVideo(_videoKey);
+    // 列表里已经带了播放地址，先渲染，详情请求回来再覆盖。
+    final quick = CmsClient.parsePlayUrl(
+      widget.item.playUrl,
+      playFrom: widget.item.playFrom,
+      siteKey: widget.item.siteKey,
+      siteName: widget.item.siteName,
+    );
+    if (quick.isNotEmpty) {
+      _lines = quick;
       _content = widget.item.content;
       _loading = false;
-      _restoreHistory();
+      _pickBestLine();
     }
     _load();
   }
 
   Future<void> _load() async {
-    final site = SourceRepo.I.byKey(_item.siteKey);
-    if (site == null) {
-      setState(() {
-        _loading = false;
-        _error = '找不到这个源，可能已被关闭';
-      });
-      return;
-    }
-
     setState(() {
       _loading = true;
       _error = null;
     });
 
-    try {
-      final detail = await CmsClient(site).detail(_item.id);
-      final lines = detail?.lines ?? const <PlayLine>[];
-      if (lines.isEmpty) {
-        // 回退：有的站详情接口不给播放地址，用列表里带的。
-        final fallback = CmsClient.parsePlayUrl(_item.playUrl, playFrom: _item.playFrom);
-        if (fallback.isEmpty) throw Exception('空数据');
-        if (!mounted) return;
-        setState(() {
-          _lines = fallback;
-          _content = _item.content;
-          _loading = false;
-        });
-      } else {
-        if (!mounted) return;
-        setState(() {
-          _item = detail!.item;
-          _lines = detail.uniqueLines;
-          _content = detail.content;
-          _loading = false;
-        });
+    final targets = _sources.take(8).toList();
+    final results = await Future.wait(targets.map((v) async {
+      final site = SourceRepo.I.byKey(v.siteKey);
+      if (site == null) return null;
+      try {
+        return await CmsClient(site).detail(v.id);
+      } catch (_) {
+        return null;
       }
-      _restoreHistory();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = '详情加载失败，这个源可能挂了';
-      });
+    }));
+
+    if (!mounted) return;
+
+    final merged = <PlayLine>[];
+    String content = _content;
+    for (var i = 0; i < results.length; i++) {
+      final d = results[i];
+      if (d == null) continue;
+      for (final line in d.lines) {
+        // 每条线路都打上来源站，播放器靠它取源。
+        merged.add(line.siteKey.isEmpty ? line.withSite(targets[i].siteKey, targets[i].siteName) : line);
+      }
+      if (content.isEmpty) content = d.content;
+      if (d.item.pic.isNotEmpty && _item.pic.isEmpty) {
+        _item = d.item;
+      }
     }
+
+    if (merged.isEmpty) {
+      final fallback = CmsClient.parsePlayUrl(
+        widget.item.playUrl,
+        playFrom: widget.item.playFrom,
+        siteKey: widget.item.siteKey,
+        siteName: widget.item.siteName,
+      );
+      if (fallback.isEmpty) {
+        setState(() {
+          _lines = [];
+          _loading = false;
+          _error = '这些源都没给出剧集，换个源试试';
+        });
+        return;
+      }
+      merged.addAll(fallback);
+    }
+
+    setState(() {
+      _lines = _dedupe(merged);
+      _content = content;
+      _loading = false;
+      _error = null;
+    });
+    _pickBestLine();
   }
 
-  void _restoreHistory() {
+  List<PlayLine> _dedupe(List<PlayLine> lines) {
+    final seen = <String>{};
+    final out = <PlayLine>[];
+    for (final l in lines) {
+      final sig = l.episodes.map((e) => e.url).join('|');
+      if (seen.add(sig)) out.add(l);
+    }
+    return out;
+  }
+
+  /// 默认选中：有历史用历史线路，否则第一条直链线路。
+  void _pickBestLine() {
     if (_lines.isEmpty) return;
-    final h = Store.I.historyOf(_item.siteKey, _item.id);
-    if (h != null && h.lineIndex < _lines.length) {
-      setState(() => _lineIndex = h.lineIndex);
+    if (_history != null && _history!.lineIndex < _lines.length) {
+      setState(() => _lineIndex = _history!.lineIndex);
       return;
     }
-    // 没有历史时，默认选第一条直链线路，避开网页播放页。
     final best = _lines.indexWhere(
       (l) => l.episodes.isNotEmpty && isDirectPlayUrl(l.episodes.first.url),
     );
@@ -105,8 +143,7 @@ class _DetailPageState extends State<DetailPage> {
     if (_lines.isEmpty) return;
     final line = _lines[_lineIndex.clamp(0, _lines.length - 1)];
     if (line.episodes.isEmpty) return;
-    final h = Store.I.historyOf(_item.siteKey, _item.id);
-    final idx = episodeIndex ?? h?.episodeIndex ?? 0;
+    final idx = episodeIndex ?? _history?.episodeIndex ?? 0;
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -115,16 +152,24 @@ class _DetailPageState extends State<DetailPage> {
           lines: _lines,
           lineIndex: _lineIndex,
           episodeIndex: idx.clamp(0, line.episodes.length - 1),
-          resumePositionMs: h == null || h.lineIndex != _lineIndex ? 0 : h.positionMs,
+          resumePositionMs: _history?.positionMs ?? 0,
         ),
       ),
-    );
+    ).then((_) {
+      // 回来时刷新进度条
+      setState(() => _history = Store.I.historyOfVideo(_videoKey));
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final url = SourceRepo.I.imageUrl(_item);
-    final history = Store.I.historyOf(_item.siteKey, _item.id);
+    final meta = [
+      if (_item.year.isNotEmpty) _item.year,
+      if (_item.area.isNotEmpty) _item.area,
+      if (_item.typeName.isNotEmpty) _item.typeName,
+      if (_item.lang.isNotEmpty) _item.lang,
+    ].join(' · ');
 
     return Scaffold(
       body: CustomScrollView(
@@ -137,12 +182,12 @@ class _DetailPageState extends State<DetailPage> {
             leading: _roundButton(Icons.arrow_back_ios_new, () => Navigator.of(context).pop()),
             actions: [
               _roundButton(
-                Store.I.isFavorite(_item) ? Icons.favorite : Icons.favorite_border,
+                Store.I.isFavorite(widget.item) ? Icons.favorite : Icons.favorite_border,
                 () async {
-                  await Store.I.toggleFavorite(_item);
+                  await Store.I.toggleFavorite(widget.item);
                   setState(() {});
                 },
-                color: Store.I.isFavorite(_item) ? AppTheme.gold : Colors.white,
+                color: Store.I.isFavorite(widget.item) ? AppTheme.gold : Colors.white,
               ),
               const SizedBox(width: 8),
             ],
@@ -169,10 +214,10 @@ class _DetailPageState extends State<DetailPage> {
               ),
             ),
           ),
-          SliverToBoxAdapter(child: _info(context, history)),
+          SliverToBoxAdapter(child: _info(meta)),
           if (_loading)
             const SliverToBoxAdapter(
-              child: SizedBox(height: 160, child: LoadingView(text: '正在取剧集…')),
+              child: SizedBox(height: 160, child: LoadingView(text: '正在合并各源线路…')),
             )
           else if (_error != null)
             SliverToBoxAdapter(
@@ -180,34 +225,8 @@ class _DetailPageState extends State<DetailPage> {
             )
           else ...[
             if (_lines.length > 1) SliverToBoxAdapter(child: _lineBar()),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                child: Row(
-                  children: [
-                    const Text('选集', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                    const SizedBox(width: 8),
-                    Text(
-                      _lines.isEmpty ? '' : '共 ${_lines[_lineIndex.clamp(0, _lines.length - 1)].episodes.length} 集',
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textDim),
-                    ),
-                    const Spacer(),
-                    if (history != null)
-                      GestureDetector(
-                        onTap: () => _play(episodeIndex: history.episodeIndex),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.play_circle_fill, size: 16, color: AppTheme.gold),
-                            const SizedBox(width: 4),
-                            Text('继续 ${history.episodeName}', style: const TextStyle(fontSize: 12, color: AppTheme.gold)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            _episodeGrid(history),
+            SliverToBoxAdapter(child: _episodeHeader()),
+            _episodeGrid(),
           ],
           const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
@@ -230,34 +249,37 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
-  Widget _info(BuildContext context, HistoryEntry? history) {
-    final meta = [
-      if (_item.year.isNotEmpty) _item.year,
-      if (_item.area.isNotEmpty) _item.area,
-      if (_item.typeName.isNotEmpty) _item.typeName,
-      if (_item.lang.isNotEmpty) _item.lang,
-    ].join(' · ');
-
+  Widget _info(String meta) {
+    final h = _history;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            _item.name,
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2),
-          ),
+          Text(_item.name, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2)),
           const SizedBox(height: 6),
-          if (meta.isNotEmpty)
-            Text(meta, style: const TextStyle(fontSize: 12.5, color: AppTheme.textDim)),
+          Row(
+            children: [
+              if (meta.isNotEmpty)
+                Flexible(child: Text(meta, style: const TextStyle(fontSize: 12.5, color: AppTheme.textDim))),
+              if (_sources.length > 1) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.gold.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text('${_sources.length} 个源可看', style: const TextStyle(fontSize: 10.5, color: AppTheme.gold, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ],
+          ),
           if (_item.remarks.isNotEmpty) ...[
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppTheme.gold.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(6),
-              ),
+              decoration: BoxDecoration(color: AppTheme.gold.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(6)),
               child: Text(_item.remarks, style: const TextStyle(fontSize: 11.5, color: AppTheme.gold, fontWeight: FontWeight.w600)),
             ),
           ],
@@ -277,10 +299,7 @@ class _DetailPageState extends State<DetailPage> {
                 onTap: () => setState(() => _descExpanded = !_descExpanded),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _descExpanded ? '收起' : '展开',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.gold),
-                  ),
+                  child: Text(_descExpanded ? '收起' : '展开', style: const TextStyle(fontSize: 12, color: AppTheme.gold)),
                 ),
               ),
           ],
@@ -297,7 +316,7 @@ class _DetailPageState extends State<DetailPage> {
               onPressed: _lines.isEmpty ? null : () => _play(),
               icon: const Icon(Icons.play_arrow_rounded, size: 24),
               label: Text(
-                history == null ? '立即播放' : '继续观看 · ${history.episodeName}',
+                h == null ? '立即播放' : '继续观看 · ${h.episodeName}',
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
@@ -324,7 +343,10 @@ class _DetailPageState extends State<DetailPage> {
               label: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(line.name, style: TextStyle(fontSize: 12, color: selected ? AppTheme.gold : Colors.white70)),
+                  Text(
+                    line.label,
+                    style: TextStyle(fontSize: 12, color: selected ? AppTheme.gold : Colors.white70),
+                  ),
                   if (!direct) ...[
                     const SizedBox(width: 4),
                     Icon(Icons.public, size: 11, color: selected ? AppTheme.gold : AppTheme.textDim),
@@ -335,9 +357,7 @@ class _DetailPageState extends State<DetailPage> {
               showCheckmark: false,
               onSelected: (_) {
                 if (_lineIndex == i) return;
-                setState(() {
-                  _lineIndex = i;
-                });
+                setState(() => _lineIndex = i);
               },
             ),
           );
@@ -346,10 +366,37 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
-  Widget _episodeGrid(HistoryEntry? history) {
+  Widget _episodeHeader() {
+    if (_lines.isEmpty) return const SizedBox.shrink();
+    final line = _lines[_lineIndex.clamp(0, _lines.length - 1)];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+      child: Row(
+        children: [
+          const Text('选集', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+          const SizedBox(width: 8),
+          Text('共 ${line.episodes.length} 集', style: const TextStyle(fontSize: 12, color: AppTheme.textDim)),
+          const Spacer(),
+          if (_history != null)
+            GestureDetector(
+              onTap: () => _play(episodeIndex: _history!.episodeIndex),
+              child: Row(
+                children: [
+                  const Icon(Icons.play_circle_fill, size: 16, color: AppTheme.gold),
+                  const SizedBox(width: 4),
+                  Text('继续 ${_history!.episodeName}', style: const TextStyle(fontSize: 12, color: AppTheme.gold)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _episodeGrid() {
     if (_lines.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
     final line = _lines[_lineIndex.clamp(0, _lines.length - 1)];
-    final watched = history?.lineIndex == _lineIndex ? history?.episodeIndex ?? -1 : -1;
+    final watched = _history?.episodeIndex ?? -1;
 
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),

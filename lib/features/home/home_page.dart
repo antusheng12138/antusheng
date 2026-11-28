@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/cms_api.dart';
+import '../../core/health.dart';
 import '../../core/models.dart';
 import '../../core/sources.dart';
 import '../../theme.dart';
@@ -26,6 +27,7 @@ class _HomePageState extends State<HomePage> {
   int _pageCount = 1;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _showTop = false;
   String? _error;
 
   @override
@@ -97,6 +99,7 @@ class _HomePageState extends State<HomePage> {
     try {
       final page = await CmsClient(site).list(page: reset ? 1 : _page + 1, tid: _tid);
       if (!mounted) return;
+      HealthStore.I.markOk(site.key, 0);
       setState(() {
         if (reset) {
           _items = page.items;
@@ -112,6 +115,7 @@ class _HomePageState extends State<HomePage> {
       });
     } catch (e) {
       if (!mounted) return;
+      HealthStore.I.markFail(site.key);
       setState(() {
         _loading = false;
         _loadingMore = false;
@@ -121,7 +125,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onScroll() {
-    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 400) {
+    final offset = _scroll.position.pixels;
+    final shouldShow = offset > 600;
+    if (shouldShow != _showTop) setState(() => _showTop = shouldShow);
+    if (offset > _scroll.position.maxScrollExtent - 400) {
       if (!_loading && !_loadingMore) _load(reset: false);
     }
   }
@@ -148,7 +155,9 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: Stack(
+          children: [
+            RefreshIndicator(
           color: AppTheme.gold,
           backgroundColor: AppTheme.surface,
           onRefresh: () => _load(reset: true),
@@ -170,6 +179,19 @@ class _HomePageState extends State<HomePage> {
               const SliverToBoxAdapter(child: SizedBox(height: 90)),
             ],
           ),
+            ),
+            if (_showTop)
+              Positioned(
+                right: 16,
+                bottom: 24,
+                child: FloatingActionButton.small(
+                  backgroundColor: AppTheme.surfaceHigh,
+                  foregroundColor: AppTheme.gold,
+                  onPressed: () => _scroll.animateTo(0, duration: const Duration(milliseconds: 320), curve: Curves.easeOut),
+                  child: const Icon(Icons.vertical_align_top_rounded),
+                ),
+              ),
+          ],
         ),
       ),
     );

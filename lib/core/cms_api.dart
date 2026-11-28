@@ -65,7 +65,7 @@ class CmsClient {
     if (page.items.isEmpty) return null;
     final raw = page.items.first;
     final item = raw.copyWith();
-    final lines = parsePlayUrl(item.playUrl, playFrom: item.playFrom);
+    final lines = parsePlayUrl(item.playUrl, playFrom: item.playFrom, siteKey: site.key, siteName: site.name);
     return VideoDetail(item: item, content: item.content, lines: lines);
   }
 
@@ -198,7 +198,7 @@ class CmsClient {
 
   /// `vod_play_url` -> 线路列表。
   /// 格式：`线路1剧集#线路2剧集`，线路间 `$$$`；XML 里用 `$__TAG__$` 携带线路名。
-  static List<PlayLine> parsePlayUrl(String raw, {String playFrom = ''}) {
+  static List<PlayLine> parsePlayUrl(String raw, {String playFrom = '', String siteKey = '', String siteName = ''}) {
     final text = raw.trim();
     if (text.isEmpty) return const [];
 
@@ -242,7 +242,9 @@ class CmsClient {
         episodes.add(Episode(name: name.isEmpty ? '第${episodes.length + 1}集' : name, url: url));
       }
 
-      if (episodes.isNotEmpty) lines.add(PlayLine(name: lineName, episodes: episodes));
+      if (episodes.isNotEmpty) {
+        lines.add(PlayLine(name: lineName, episodes: episodes, siteKey: siteKey, siteName: siteName));
+      }
     }
     return lines;
   }

@@ -1,3 +1,8 @@
+/// 数据模型：站点、影片、剧集、播放线路、聚合卡片。
+///
+/// 顶层还提供 [isDirectPlayUrl] 和 [videoKeyOf]。
+library;
+
 /// 判断播放地址是否为 mpv 能直接播的直链（而不是网页播放页）。
 bool isDirectPlayUrl(String url) {
   final u = url.trim().toLowerCase();
@@ -11,9 +16,17 @@ bool isDirectPlayUrl(String url) {
       u.startsWith('rtsp://');
 }
 
-/// 数据模型：站点、影片、剧集、播放线路。
+/// 片名归一化：同一部片在不同源里的叫法可能差个空格/标点/年份。
 ///
-/// 顶层还提供 [isDirectPlayUrl]，判断地址能不能交给 mpv。
+/// 返回用于聚合与进度记忆的 key，例如 `无双|2024`。
+String videoKeyOf(String name, String year) {
+  var n = name.trim().toLowerCase();
+  n = n.replaceAll(RegExp(r'[\s·・:：!！?？,，.。\[\]【】()（）]'), '');
+  // 片名里常见的画质/状态尾巴，聚合时不该影响判断
+  n = n.replaceAll(RegExp(r'(hd|bd|tc|ts|2160p|1080p|720p|4k)$'), '');
+  final y = year.trim();
+  return y.isEmpty ? n : '$n|$y';
+}
 
 /// 采集站（苹果CMS V10 接口）。
 class Site {
@@ -109,6 +122,9 @@ class VideoItem {
 
   bool get hasPlayUrl => playUrl.trim().isNotEmpty;
 
+  /// 聚合与进度用的唯一 key。
+  String get videoKey => videoKeyOf(name, year);
+
   Map<String, dynamic> toJson() => {
         'siteKey': siteKey,
         'siteName': siteName,
@@ -167,13 +183,31 @@ class Episode {
   String get title => name.trim().isEmpty ? '正片' : name.trim();
 }
 
-/// 播放线路（`$$$` 分隔的多条线路之一）。
+/// 播放线路（多源的线路合并后，每条带上来源站）。
 class PlayLine {
   final String name;
   final List<Episode> episodes;
-  const PlayLine({required this.name, required this.episodes});
+  final String siteKey;
+  final String siteName;
+
+  const PlayLine({
+    required this.name,
+    required this.episodes,
+    this.siteKey = '',
+    this.siteName = '',
+  });
 
   int get length => episodes.length;
+
+  PlayLine withSite(String key, String site) => PlayLine(
+        name: name,
+        episodes: episodes,
+        siteKey: key,
+        siteName: site,
+      );
+
+  /// 展示名：`茅台 · 线路1`
+  String get label => siteName.isEmpty ? name : '$siteName · $name';
 }
 
 /// 详情页聚合结果。
@@ -213,4 +247,22 @@ class CmsPage {
   });
 
   bool get isEmpty => items.isEmpty;
+}
+
+/// 聚合卡片：同一部片在多个源里的条目合并成一张。
+class AggregateItem {
+  final String name;
+  final String year;
+  final String pic;
+  final List<VideoItem> sources;
+
+  const AggregateItem({
+    required this.name,
+    required this.year,
+    required this.pic,
+    required this.sources,
+  });
+
+  String get key => videoKeyOf(name, year);
+  int get sourceCount => sources.length;
 }

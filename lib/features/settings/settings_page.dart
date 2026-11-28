@@ -60,6 +60,19 @@ class SettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.history, size: 20),
                   title: const Text('清空观看历史', style: TextStyle(fontSize: 14)),
                   onTap: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (_) => AlertDialog(
+                        backgroundColor: AppTheme.surface,
+                        title: const Text('清空观看历史？', style: TextStyle(fontSize: 16)),
+                        content: const Text('只删除本机的进度记录，收藏不受影响。', style: TextStyle(fontSize: 13, color: AppTheme.textDim)),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+                          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('清空', style: TextStyle(color: AppTheme.danger))),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
                     await Store.I.clearHistory();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('历史已清空')));

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/cms_api.dart';
+import '../../core/health.dart';
 import '../../core/models.dart';
 import '../../core/sources.dart';
+import '../../core/store.dart';
 import '../../theme.dart';
 import '../../widgets/poster_card.dart';
 import '../../widgets/state_views.dart';
@@ -39,6 +41,7 @@ class _SearchPageState extends State<SearchPage> {
     if (keyword.isEmpty) return;
     _focus.unfocus();
     _controller.text = keyword;
+    Store.I.addSearchHistory(keyword);
 
     final token = ++_searchToken;
     final sites = SourceRepo.I.enabled.where((s) => s.searchable).toList()
@@ -61,12 +64,14 @@ class _SearchPageState extends State<SearchPage> {
         if (token != _searchToken) return;
         try {
           final page = await CmsClient(site).search(keyword);
+          HealthStore.I.markOk(site.key, 0);
           if (!mounted || token != _searchToken) return;
           setState(() {
             if (page.items.isNotEmpty) _results[site.key] = page.items;
             _done++;
           });
         } catch (_) {
+          HealthStore.I.markFail(site.key);
           if (!mounted || token != _searchToken) return;
           setState(() {
             _failed[site.key] = '请求失败';
@@ -81,8 +86,34 @@ class _SearchPageState extends State<SearchPage> {
     setState(() => _searching = false);
   }
 
+  /// 按片名+年份把各源结果合并成聚合卡片。
+  List<AggregateItem> _aggregate() {
+    final map = <String, List<VideoItem>>{};
+    for (final list in _results.values) {
+      for (final v in list) {
+        map.putIfAbsent(v.videoKey, () => []).add(v);
+      }
+    }
+    final items = map.values.map((group) {
+      final first = group.first;
+      final pic = group.map((e) => e.pic).firstWhere(
+            (p) => p.trim().isNotEmpty,
+            orElse: () => '',
+          );
+      return AggregateItem(
+        name: first.name,
+        year: first.year,
+        pic: pic,
+        sources: group,
+      );
+    }).toList()
+      ..sort((a, b) => b.sourceCount.compareTo(a.sourceCount));
+    return items;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final aggs = _aggregate();
     final totalHits = _results.values.fold<int>(0, (sum, e) => sum + e.length);
 
     return Scaffold(
@@ -132,19 +163,18 @@ class _SearchPageState extends State<SearchPage> {
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
                 child: Row(
                   children: [
-                    Text(
-                      '「$_keyword」',
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
+                    Text('「$_keyword」', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
                     const SizedBox(width: 6),
                     Text(
-                      _searching ? '已搜 $_done/$_total 个源' : '$totalHits 个结果 · 来自 ${_results.length} 个源',
+                      _searching
+                          ? '已搜 $_done/$_total 个源'
+                          : '${aggs.length} 部片 · 来自 ${_results.length} 个源',
                       style: const TextStyle(color: AppTheme.textDim, fontSize: 11.5),
                     ),
                   ],
                 ),
               ),
-            Expanded(child: _body(totalHits)),
+            Expanded(child: _body(aggs, totalHits)),
           ],
         ),
       ),
@@ -166,7 +196,7 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget _body(int totalHits) {
+  Widget _body(List<AggregateItem> aggs, int totalHits) {
     if (_keyword.isEmpty) {
       return _suggestions();
     }
@@ -178,72 +208,103 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    final keys = _results.keys.toList();
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 6, bottom: 80),
-      itemCount: keys.length + 1,
-      itemBuilder: (context, i) {
-        if (i == keys.length) {
-          return _failed.isEmpty
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                  child: Text(
-                    '${_failed.length} 个源没响应（可能挂了，可在设置里关掉）',
-                    style: const TextStyle(fontSize: 11, color: AppTheme.textDim),
-                  ),
-                );
-        }
-        final key = keys[i];
-        final items = _results[key]!;
-        final site = SourceRepo.I.byKey(key);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-              child: Row(
-                children: [
-                  Container(width: 3, height: 13, color: AppTheme.gold, margin: const EdgeInsets.only(right: 7)),
-                  Text(site?.name ?? key, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
-                  const SizedBox(width: 6),
-                  Text('${items.length} 条', style: const TextStyle(fontSize: 11, color: AppTheme.textDim)),
-                ],
-              ),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 11,
+              childAspectRatio: 0.52,
             ),
-            SizedBox(
-              height: 208,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 11),
-                itemBuilder: (_, j) {
-                  final item = items[j];
-                  return SizedBox(
-                    width: 108,
-                    child: PosterCard(
-                      item: item,
+            delegate: SliverChildBuilderDelegate(
+              (context, i) {
+                final agg = aggs[i];
+                return Stack(
+                  children: [
+                    PosterCard(
+                      item: agg.sources.first,
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => DetailPage(item: item)),
+                        MaterialPageRoute(
+                          builder: (_) => DetailPage(item: agg.sources.first, sources: agg.sources),
+                        ),
                       ),
                     ),
-                  );
-                },
+                    if (agg.sourceCount > 1)
+                      Positioned(
+                        right: 6,
+                        top: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.gold.withValues(alpha: 0.5)),
+                          ),
+                          child: Text(
+                            '${agg.sourceCount} 源',
+                            style: const TextStyle(fontSize: 9.5, color: AppTheme.gold, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+              childCount: aggs.length,
+            ),
+          ),
+        ),
+        if (_failed.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+              child: Text(
+                '${_failed.length} 个源没响应（可能挂了，可在源管理里测活）',
+                style: const TextStyle(fontSize: 11, color: AppTheme.textDim),
               ),
             ),
-          ],
-        );
-      },
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 90)),
+      ],
     );
   }
 
   Widget _suggestions() {
-    const hot = ['无双', '庆余年', '漫长的季节', '狂飙', '三体', '隐入尘烟', '流浪地球', '周处除三害'];
+    const hot = ['无双', '庆余年', '漫长的季节', '狂飙', '三体', '周处除三害', '流浪地球', '隐入尘烟'];
+    final history = Store.I.searchHistory;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 40),
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 40),
       children: [
-        const SizedBox(height: 4),
+        if (history.isNotEmpty) ...[
+          Row(
+            children: [
+              const Text('搜索历史', style: TextStyle(color: AppTheme.textDim, fontSize: 12)),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => Store.I.clearSearchHistory(),
+                child: const Text('清空', style: TextStyle(color: AppTheme.textDim, fontSize: 11)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: history
+                .map((k) => InputChip(
+                      label: Text(k, style: const TextStyle(fontSize: 12)),
+                      deleteIcon: const Icon(Icons.close, size: 13),
+                      deleteIconColor: AppTheme.textDim,
+                      onDeleted: () => Store.I.removeSearchHistory(k),
+                      onPressed: () => _search(k),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 24),
+        ],
         const Text('不知道看什么？试试这些', style: TextStyle(color: AppTheme.textDim, fontSize: 12)),
         const SizedBox(height: 12),
         Wrap(
@@ -259,17 +320,14 @@ class _SearchPageState extends State<SearchPage> {
         const SizedBox(height: 30),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(14),
-          ),
+          decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(14)),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('小提示', style: TextStyle(color: AppTheme.gold, fontSize: 12.5, fontWeight: FontWeight.w700)),
               SizedBox(height: 6),
               Text(
-                '搜索会同时问多个采集源，每个源的片源质量不一样，点进去看到剧集列表后可以换线路。',
+                '搜索会同时问多个采集源，同名影片会合并成一张卡；点进去能看到所有源的线路，换源不丢进度。',
                 style: TextStyle(color: AppTheme.textDim, fontSize: 11.5, height: 1.6),
               ),
             ],

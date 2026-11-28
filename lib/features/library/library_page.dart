@@ -58,8 +58,8 @@ class LibraryPage extends StatelessWidget {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
                     sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: (MediaQuery.of(context).size.width / 118).floor().clamp(3, 6),
                         mainAxisSpacing: 14,
                         crossAxisSpacing: 11,
                         childAspectRatio: 0.52,

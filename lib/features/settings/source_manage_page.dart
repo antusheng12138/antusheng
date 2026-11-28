@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/health.dart';
 import '../../core/sources.dart';
 import '../../theme.dart';
 import '../../widgets/state_views.dart';
@@ -15,6 +16,18 @@ class _SourceManagePageState extends State<SourceManagePage> {
   String _q = '';
   bool _busy = false;
 
+  Future<void> _checkAll() async {
+    setState(() => _busy = true);
+    await HealthStore.I.checkAll(SourceRepo.I.enabled);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  String _healthLine(String siteKey) {
+    final h = HealthStore.I.of(siteKey);
+    if (h == null || h.neverChecked) return '没测过';
+    return HealthStore.describe(h);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -23,6 +36,13 @@ class _SourceManagePageState extends State<SourceManagePage> {
         title: const Text('源管理', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
+            tooltip: '全部测活',
+            onPressed: _busy ? null : _checkAll,
+            icon: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.gold))
+                : const Icon(Icons.network_check, size: 20),
+          ),
+          IconButton(
             tooltip: '从配置地址导入',
             onPressed: _busy ? null : () => _importRemote(context),
             icon: const Icon(Icons.add_link, size: 20),
@@ -30,7 +50,7 @@ class _SourceManagePageState extends State<SourceManagePage> {
         ],
       ),
       body: ListenableBuilder(
-        listenable: SourceRepo.I,
+        listenable: Listenable.merge([SourceRepo.I, HealthStore.I]),
         builder: (context, _) {
           final all = SourceRepo.I.all.where((s) {
             if (_q.isEmpty) return true;
@@ -115,11 +135,32 @@ class _SourceManagePageState extends State<SourceManagePage> {
                                   ),
                               ],
                             ),
-                            subtitle: Text(
-                              site.api.replaceFirst(RegExp(r'^https?://'), ''),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 10.5, color: AppTheme.textDim),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  site.api.replaceFirst(RegExp(r'^https?://'), ''),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 10.5, color: AppTheme.textDim),
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      HealthStore.I.of(site.key)?.healthy == true
+                                          ? Icons.circle
+                                          : (HealthStore.I.of(site.key)?.neverChecked ?? true ? Icons.circle_outlined : Icons.circle),
+                                      size: 7,
+                                      color: HealthStore.I.of(site.key)?.healthy == true
+                                          ? const Color(0xFF5BC98C)
+                                          : (HealthStore.I.of(site.key)?.neverChecked ?? true ? AppTheme.textDim : AppTheme.danger),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(_healthLine(site.key), style: const TextStyle(fontSize: 10, color: AppTheme.textDim)),
+                                  ],
+                                ),
+                              ],
                             ),
                           );
                         },

@@ -47,6 +47,7 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _controlsVisible = true;
   bool _locked = false;
   bool _muted = false;
+  double _volume = 100;
   String? _error;
 
   Timer? _hideTimer;
@@ -147,6 +148,7 @@ class _PlayerPageState extends State<PlayerPage> {
           httpHeaders: {
             'User-Agent': kAndroidUA,
             'Accept': '*/*',
+            if (referer.isNotEmpty) 'Referer': referer,
           },
         ),
         play: autoPlay,
@@ -197,8 +199,8 @@ class _PlayerPageState extends State<PlayerPage> {
     if (!Store.I.rememberPosition) return;
     if (_position.inSeconds <= 3 || _episode.url.isEmpty) return;
     Store.I.upsertHistory(HistoryEntry(
-      siteKey: widget.item.siteKey,
-      siteName: widget.item.siteName,
+      siteKey: _line.siteKey,
+      siteName: _line.siteName,
       videoId: widget.item.id,
       name: widget.item.name,
       pic: widget.item.pic,
@@ -208,6 +210,8 @@ class _PlayerPageState extends State<PlayerPage> {
       positionMs: _position.inMilliseconds,
       durationMs: _duration.inMilliseconds,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
+      videoKey: widget.item.videoKey,
+      year: widget.item.year,
     ));
   }
 
@@ -437,9 +441,34 @@ class _PlayerPageState extends State<PlayerPage> {
                     IconButton(
                       onPressed: () {
                         setState(() => _muted = !_muted);
-                        _player.setVolume(_muted ? 0 : 100);
+                        _player.setVolume(_muted ? 0 : _volume);
                       },
                       icon: Icon(_muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, color: Colors.white70, size: 20),
+                    ),
+                    SizedBox(
+                      width: 84,
+                      child: SliderTheme(
+                        data: SliderThemeData(
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                          activeTrackColor: Colors.white70,
+                          inactiveTrackColor: Colors.white24,
+                          thumbColor: Colors.white,
+                        ),
+                        child: Slider(
+                          min: 0,
+                          max: 100,
+                          value: _muted ? 0 : _volume,
+                          onChanged: (v) {
+                            setState(() {
+                              _volume = v;
+                              _muted = v == 0;
+                            });
+                            _player.setVolume(v);
+                          },
+                        ),
+                      ),
                     ),
                     const Spacer(),
                     TextButton(
