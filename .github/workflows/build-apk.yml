@@ -56,13 +56,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/heads/main') || github.event_name == 'workflow_dispatch'
         with:
-          tag_name: v1.0.2
-          name: 安徒生 v1.0.2
+          tag_name: v1.0.3
+          name: 安徒生 v1.0.3
           body: |
             安徒生 · 影视聚合播放器（mpv 内核 + Flutter 外壳）
             - 内置 jgcj 采集源，多源聚合搜索
             - libmpv 播放 HLS，支持倍速/选集/进度记忆
-            - v1.0.2：修复配置导入（兼容 tbl_site/api_site/url 等格式），导入不再过滤内容，内置源不再误标「远程」
+            - v1.0.3：内置源改为 jgcj 全量 68 条（含成人站，不再过滤），导入兼容 tbl_site/api_site/url
           files: antusheng-arm64.apk
           generate_release_notes: false
 
