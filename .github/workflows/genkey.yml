@@ -1,0 +1,32 @@
+name: genkey
+
+on:
+  workflow_dispatch:
+
+jobs:
+  genkey:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 安装 JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 生成固定签名密钥
+        run: |
+          mkdir -p out
+          keytool -genkeypair -v \
+            -keystore out/antusheng.p12 \
+            -storetype PKCS12 \
+            -alias antusheng \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass antusheng2026 -keypass antusheng2026 \
+            -dname "CN=Antusheng, OU=App, O=Antusheng, L=Shanghai, ST=Shanghai, C=CN"
+          ls -l out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signing-key
+          path: out/antusheng.p12
+          retention-days: 1
