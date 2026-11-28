@@ -195,19 +195,25 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  String _today() {
+    final now = DateTime.now();
+    const wd = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    return '${now.month}月${now.day}日 ${wd[now.weekday - 1]} · 在好多源里找一部好片';
+  }
+
   Widget _header() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('安徒生', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 1, color: Colors.white)),
-                SizedBox(height: 2),
-                Text('在好多源里，找一部好片', style: TextStyle(fontSize: 12, color: AppTheme.textDim)),
+                const Text('安徒生', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 1, color: Colors.white)),
+                const SizedBox(height: 2),
+                Text(_today(), style: const TextStyle(fontSize: 12, color: AppTheme.textDim)),
               ],
             ),
           ),

@@ -169,6 +169,7 @@ class _DetailPageState extends State<DetailPage> {
       if (_item.area.isNotEmpty) _item.area,
       if (_item.typeName.isNotEmpty) _item.typeName,
       if (_item.lang.isNotEmpty) _item.lang,
+      if (_item.vodTime.isNotEmpty) '更新 ${shortDate(_item.vodTime)}',
     ].join(' · ');
 
     return Scaffold(

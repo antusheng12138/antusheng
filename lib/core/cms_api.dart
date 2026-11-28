@@ -135,6 +135,7 @@ class CmsClient {
       typeName: '${e['type_name'] ?? e['type'] ?? ''}',
       playUrl: '${e['vod_play_url'] ?? e['play_url'] ?? ''}',
       playFrom: '${e['vod_play_from'] ?? e['play_from'] ?? ''}',
+      vodTime: '${e['vod_time'] ?? e['vod_pubdate'] ?? ''}',
       content: _stripHtml('${e['vod_content'] ?? e['content'] ?? e['des'] ?? ''}'),
       lang: '${e['vod_lang'] ?? e['lang'] ?? ''}',
     );
@@ -176,6 +177,7 @@ class CmsClient {
         playUrl: playUrl,
         content: _stripHtml(pick('des')),
         lang: pick('lang'),
+        vodTime: pick('last'),
       ));
     }
 

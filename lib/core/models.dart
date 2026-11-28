@@ -28,6 +28,17 @@ String videoKeyOf(String name, String year) {
   return y.isEmpty ? n : '$n|$y';
 }
 
+/// 把 `2026-11-28 13:06:03` 这类时间裁成 `11-28`。
+String shortDate(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return '';
+  final m = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(s);
+  if (m != null) {
+    return '${int.parse(m.group(2)!)}月${int.parse(m.group(3)!)}日';
+  }
+  return s.length > 10 ? s.substring(0, 10) : s;
+}
+
 /// 采集站（苹果CMS V10 接口）。
 class Site {
   final String key;
@@ -107,6 +118,7 @@ class VideoItem {
   final String content;
   final String lang;
   final String playFrom;
+  final String vodTime;
 
   const VideoItem({
     required this.siteKey,
@@ -122,6 +134,7 @@ class VideoItem {
     this.content = '',
     this.lang = '',
     this.playFrom = '',
+    this.vodTime = '',
   });
 
   bool get hasPlayUrl => playUrl.trim().isNotEmpty;
@@ -143,6 +156,7 @@ class VideoItem {
         'content': content,
         'lang': lang,
         'playFrom': playFrom,
+        'vodTime': vodTime,
       };
 
   factory VideoItem.fromJson(Map<String, dynamic> j) => VideoItem(
@@ -159,6 +173,7 @@ class VideoItem {
         content: '${j['content'] ?? ''}',
         lang: '${j['lang'] ?? ''}',
         playFrom: '${j['playFrom'] ?? ''}',
+        vodTime: '${j['vodTime'] ?? ''}',
       );
 
   VideoItem copyWith({String? playUrl, String? content}) => VideoItem(
@@ -175,6 +190,7 @@ class VideoItem {
         content: content ?? this.content,
         lang: lang,
         playFrom: playFrom,
+        vodTime: vodTime,
       );
 }
 

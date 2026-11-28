@@ -48,10 +48,13 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _locked = false;
   bool _muted = false;
   double _volume = 100;
+  double _speedBps = 0;
+  int _bufferSecs = 0;
   String? _error;
 
   Timer? _hideTimer;
   Timer? _saveTimer;
+  Timer? _speedTimer;
 
   double get _speed => Store.I.speed;
 
@@ -106,6 +109,7 @@ class _PlayerPageState extends State<PlayerPage> {
     ]);
 
     _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _saveProgress());
+    _speedTimer = Timer.periodic(const Duration(seconds: 1), (_) => _pollBuffer());
     _open(seekMs: widget.resumePositionMs);
   }
 
@@ -114,6 +118,7 @@ class _PlayerPageState extends State<PlayerPage> {
     _saveProgress();
     _hideTimer?.cancel();
     _saveTimer?.cancel();
+    _speedTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
@@ -122,6 +127,32 @@ class _PlayerPageState extends State<PlayerPage> {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  Future<void> _pollBuffer() async {
+    if (!mounted) return;
+    int secs = 0;
+    double bps = 0;
+    try {
+      secs = _player.state.buffer.inSeconds;
+    } catch (_) {}
+    try {
+      final raw = await (_player.platform as dynamic).getProperty('cache-speed');
+      bps = double.tryParse('$raw') ?? 0;
+    } catch (_) {}
+    if (mounted && (secs != _bufferSecs || bps != _speedBps)) {
+      setState(() {
+        _bufferSecs = secs;
+        _speedBps = bps;
+      });
+    }
+  }
+
+  String _fmtSpeed(double bps) {
+    if (bps <= 0) return '';
+    if (bps >= 1024 * 1024) return '${(bps / 1024 / 1024).toStringAsFixed(1)} MB/s';
+    if (bps >= 1024) return '${(bps / 1024).toStringAsFixed(0)} KB/s';
+    return '${bps.toStringAsFixed(0)} B/s';
   }
 
   Future<void> _open({int seekMs = 0, bool autoPlay = true}) async {
@@ -261,7 +292,23 @@ class _PlayerPageState extends State<PlayerPage> {
                 child: const SizedBox.expand(),
               ),
             ),
-            if (_buffering && _error == null) const Center(child: CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2.4)),
+            if (_buffering && _error == null)
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: AppTheme.gold, strokeWidth: 2.4),
+                    const SizedBox(height: 12),
+                    Text(
+                      [
+                        if (_bufferSecs > 0) '缓冲 $_bufferSecs s',
+                        if (_fmtSpeed(_speedBps).isNotEmpty) _fmtSpeed(_speedBps),
+                      ].join(' · '),
+                      style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
             if (_error != null) _errorView(),
             Positioned.fill(
               child: AnimatedOpacity(
