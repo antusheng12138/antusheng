@@ -50,6 +50,7 @@ class _PlayerPageState extends State<PlayerPage> {
   double _volume = 100;
   double _speedBps = 0;
   int _bufferSecs = 0;
+  bool _refererTried = false;
   String? _error;
 
   Timer? _hideTimer;
@@ -80,6 +81,9 @@ class _PlayerPageState extends State<PlayerPage> {
       ),
     );
     _controller = VideoController(_player);
+    try {
+      (_player.platform as dynamic).setProperty('tls-verify', 'no');
+    } catch (_) {}
 
     _subs.addAll([
       _player.stream.position.listen((p) {
@@ -155,7 +159,22 @@ class _PlayerPageState extends State<PlayerPage> {
     return '${bps.toStringAsFixed(0)} B/s';
   }
 
-  Future<void> _open({int seekMs = 0, bool autoPlay = true}) async {
+  String _refererOfCurrentLine() {
+    final site = SourceRepo.I.byKey(_line.siteKey);
+    return site == null ? '' : Net.refererOf(site.api);
+  }
+
+  String _friendlyError(Object e) {
+    final s = e.toString();
+    if (s.contains('403')) return '源站拒绝了这次请求（403），换条线路试试';
+    if (s.contains('404')) return '这个地址已经失效了（404）';
+    if (s.toLowerCase().contains('timeout') || s.contains('timed out')) return '连接超时，源站可能限流或挂了';
+    if (s.contains('certificate')) return '证书校验失败，换条线路试试';
+    final short = s.replaceAll(RegExp(r'https?://\S+'), '播放地址');
+    return short.length > 100 ? '${short.substring(0, 100)}…' : short;
+  }
+
+  Future<void> _open({int seekMs = 0, bool autoPlay = true, bool withReferer = false}) async {
     final ep = _episode;
     if (ep.url.isEmpty) {
       setState(() => _error = '这一集没有播放地址');
@@ -173,12 +192,14 @@ class _PlayerPageState extends State<PlayerPage> {
     });
 
     try {
+      final referer = withReferer ? _refererOfCurrentLine() : '';
       await _player.open(
         Media(
           ep.url,
           httpHeaders: {
             'User-Agent': kAndroidUA,
             'Accept': '*/*',
+            if (referer.isNotEmpty) 'Referer': referer,
           },
         ),
         play: autoPlay,
@@ -190,8 +211,27 @@ class _PlayerPageState extends State<PlayerPage> {
       _saveProgress();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '播放失败：$e');
+      if (!withReferer && !_refererTried) {
+        _refererTried = true;
+        await _open(seekMs: seekMs, autoPlay: autoPlay, withReferer: true);
+        return;
+      }
+      setState(() => _error = _friendlyError(e));
     }
+  }
+
+  Future<void> _nextLine() async {
+    if (widget.lines.length <= 1) return;
+    var next = _lineIdx + 1;
+    if (next >= widget.lines.length) next = 0;
+    final keep = _epIdx;
+    setState(() {
+      _lineIdx = next;
+      _epIdx = keep.clamp(0, widget.lines[next].episodes.length - 1);
+      _error = null;
+      _refererTried = false;
+    });
+    await _open();
   }
 
   void _onCompleted() {
@@ -209,6 +249,7 @@ class _PlayerPageState extends State<PlayerPage> {
   Future<void> _playEpisode(int idx) async {
     setState(() {
       _epIdx = idx.clamp(0, _line.episodes.length - 1);
+      _refererTried = false;
     });
     await _open();
     _saveProgress();
@@ -220,6 +261,7 @@ class _PlayerPageState extends State<PlayerPage> {
     setState(() {
       _lineIdx = idx;
       _epIdx = keep.clamp(0, widget.lines[idx].episodes.length - 1);
+      _refererTried = false;
     });
     await _open();
     _saveProgress();
@@ -349,14 +391,26 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
             children: [
               OutlinedButton(
-                onPressed: () => _open(seekMs: _position.inMilliseconds),
+                onPressed: () {
+                  setState(() {
+                    _error = null;
+                    _refererTried = false;
+                  });
+                  _open(seekMs: _position.inMilliseconds);
+                },
                 child: const Text('重试'),
               ),
-              const SizedBox(width: 12),
+              if (widget.lines.length > 1)
+                OutlinedButton(
+                  onPressed: _nextLine,
+                  child: const Text('换线路'),
+                ),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.black),
                 onPressed: _epIdx + 1 < _line.episodes.length ? () => _playEpisode(_epIdx + 1) : null,
