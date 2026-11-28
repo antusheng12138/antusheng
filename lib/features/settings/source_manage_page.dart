@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+
+import '../../core/sources.dart';
+import '../../theme.dart';
+import '../../widgets/state_views.dart';
+
+class SourceManagePage extends StatefulWidget {
+  const SourceManagePage({super.key});
+
+  @override
+  State<SourceManagePage> createState() => _SourceManagePageState();
+}
+
+class _SourceManagePageState extends State<SourceManagePage> {
+  String _q = '';
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new, size: 18), onPressed: () => Navigator.pop(context)),
+        title: const Text('源管理', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        actions: [
+          IconButton(
+            tooltip: '从配置地址导入',
+            onPressed: _busy ? null : () => _importRemote(context),
+            icon: const Icon(Icons.add_link, size: 20),
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: SourceRepo.I,
+        builder: (context, _) {
+          final all = SourceRepo.I.all.where((s) {
+            if (_q.isEmpty) return true;
+            return s.name.toLowerCase().contains(_q.toLowerCase()) || s.api.toLowerCase().contains(_q.toLowerCase());
+          }).toList()
+            ..sort((a, b) {
+              final la = SourceRepo.I.isEnabled(a) ? 1 : 0;
+              final lb = SourceRepo.I.isEnabled(b) ? 1 : 0;
+              if (la != lb) return lb - la;
+              return a.name.compareTo(b.name);
+            });
+
+          final enabled = SourceRepo.I.enabledCount;
+          final total = SourceRepo.I.all.length;
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: TextField(
+                  onChanged: (v) => setState(() => _q = v),
+                  decoration: const InputDecoration(hintText: '搜索源名称或域名', prefixIcon: Icon(Icons.search, size: 20)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Text('启用 $enabled / $total', style: const TextStyle(fontSize: 12, color: AppTheme.textDim)),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () async {
+                        for (final s in SourceRepo.I.all) {
+                          if (!SourceRepo.I.isEnabled(s)) await SourceRepo.I.setEnabled(s, true);
+                        }
+                      },
+                      child: const Text('全部开启', style: TextStyle(fontSize: 12)),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        for (final s in SourceRepo.I.all) {
+                          if (SourceRepo.I.isEnabled(s)) await SourceRepo.I.setEnabled(s, false);
+                        }
+                      },
+                      child: const Text('全部关闭', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: all.isEmpty
+                    ? const EmptyView(text: '没有匹配的源')
+                    : ListView.builder(
+                        itemCount: all.length,
+                        itemBuilder: (context, i) {
+                          final site = all[i];
+                          final enabled = SourceRepo.I.isEnabled(site);
+                          final isRemote = site.origin.startsWith('remote:');
+                          return SwitchListTile(
+                            value: enabled,
+                            activeColor: AppTheme.gold,
+                            onChanged: (v) => SourceRepo.I.setEnabled(site, v),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    site.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 13.5, color: enabled ? Colors.white : Colors.white38),
+                                  ),
+                                ),
+                                if (isRemote)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                      decoration: BoxDecoration(color: AppTheme.gold.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(4)),
+                                      child: const Text('远程', style: TextStyle(fontSize: 9, color: AppTheme.gold)),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            subtitle: Text(
+                              site.api.replaceFirst(RegExp(r'^https?://'), ''),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10.5, color: AppTheme.textDim),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _importRemote(BuildContext context) async {
+    final controller = TextEditingController();
+    final url = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('配置地址', style: TextStyle(fontSize: 16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'https://example.com/tvbox.json'),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              '支持 TVBox / LibreTV 配置或本 App 的源清单，只会导入 type=1 的苹果CMS采集源。',
+              style: TextStyle(fontSize: 11, color: AppTheme.textDim, height: 1.5),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: Colors.black),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('导入'),
+          ),
+        ],
+      ),
+    );
+    if (url == null || url.isEmpty || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final n = await SourceRepo.I.addRemoteConfig(url);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导入成功，新增 $n 个源')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导入失败：${e.toString().replaceFirst('Exception: ', '')}')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}

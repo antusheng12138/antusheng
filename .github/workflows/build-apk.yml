@@ -1,0 +1,73 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: 版本信息
+        run: flutter --version
+
+      - name: 生成 Android 工程骨架
+        run: bash tools/bootstrap_android.sh
+
+      - name: 拉依赖
+        run: flutter pub get
+
+      - name: 静态检查
+        run: flutter analyze || true
+
+      - name: 构建 release APK
+        run: |
+          flutter build apk --release --target-platform android-arm64 \
+            --dart-define=APP_NAME=安徒生
+
+      - name: 产物信息
+        run: |
+          ls -lh build/app/outputs/flutter-apk/
+          cp build/app/outputs/flutter-apk/app-release.apk antusheng-arm64.apk
+
+      - name: 发布到 Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        with:
+          tag_name: v1.0.0
+          name: 安徒生 v1.0.0
+          body: |
+            安徒生 · 影视聚合播放器（mpv 内核 + Flutter 外壳）
+            - 内置 jgcj 采集源，多源聚合搜索
+            - libmpv 播放 HLS，支持倍速/选集/进度记忆
+          files: antusheng-arm64.apk
+          generate_release_notes: false
+
+      - name: 上传 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: antusheng-apk
+          path: antusheng-arm64.apk
+          retention-days: 30
