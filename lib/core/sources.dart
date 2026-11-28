@@ -304,11 +304,11 @@ class SourceRepo extends ChangeNotifier {
       }
       if (!_looksLikeCms(api) && typeStr != '1') continue;
 
+      // 不做内容过滤：用户导入什么就收什么（成人站由用户自己判断要不要留）。
       final host = _realHost(api);
       var name = _pick(e, ['name', 'name_raw', 'key', 'sourceName', 'source_name', 'title']);
       if (name.isEmpty) name = host;
       if (name.isEmpty) continue;
-      if (_isBlocked(name, host)) continue;
 
       final key = _pick(e, ['key', 'id']);
       final searchableRaw = e['searchable'] ?? e['useInSearchAll'] ?? e['search'];
